@@ -13,7 +13,7 @@ import {
   updateDocument,
 } from "@/lib/rag/documents";
 import { indexDocument } from "@/lib/rag/ingest";
-import { requireAdmin } from "@/lib/session";
+import { requireAdmin, requireSession } from "@/lib/session";
 import {
   documentIdSchema,
   faqDocumentSchema,
@@ -126,8 +126,9 @@ export async function deleteDocumentAction(id: unknown): Promise<ActionResult> {
   return deleted ? { ok: true } : failure("documentNotFound");
 }
 
+/** Read-only: guests may view chunks. */
 export async function getDocumentChunksAction(id: unknown) {
-  await requireAdmin();
+  await requireSession();
   const docId = documentIdSchema.safeParse(id);
   if (!docId.success) return [];
   return listDocumentChunks(db, docId.data);

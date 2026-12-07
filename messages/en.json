@@ -586,7 +586,10 @@
       "submit": "Sign in",
       "wrongCredentials": "Wrong email or password",
       "failed": "Couldn't sign in. Please try again",
-      "offline": "Can't reach the server. Check your connection"
+      "offline": "Can't reach the server. Check your connection",
+      "or": "or",
+      "guestSubmit": "Sign in as guest",
+      "guestHint": "Guest mode: the panel with data from recent weeks, some actions are limited"
     },
     "error": {
       "title": "This section failed to load",
@@ -670,7 +673,8 @@
         "chunks": "Chunks",
         "edit": "Edit",
         "reindex": "Re-index",
-        "delete": "Delete"
+        "delete": "Delete",
+        "view": "Open"
       },
       "toast": {
         "reindexQueued": "“{title}” has been queued for re-indexing",
@@ -727,7 +731,10 @@
         "cancel": "Cancel",
         "save": "Save",
         "saved": "Saved. The document is being indexed",
-        "offline": "Couldn't save. Check your connection"
+        "offline": "Couldn't save. Check your connection",
+        "titleView": "View document",
+        "close": "Close",
+        "hintView": "The document is open for viewing: changes are not available in guest mode."
       }
     },
     "searchTest": {
@@ -967,7 +974,16 @@
       "integer": "Must be a whole number",
       "conversationLimitRange": "From 5 to 200",
       "dailyLimitRange": "From 10 to 100,000",
-      "similarityRange": "From 0.3 to 0.95"
+      "similarityRange": "From 0.3 to 0.95",
+      "guestUnavailable": "Guest sign-in is unavailable right now. Please try later",
+      "guestLoginLimit": "Too many sign-ins from your address. Try again in an hour",
+      "guestSearchLimit": "Today's search test limit for guest mode is used up. Try again tomorrow"
+    },
+    "guest": {
+      "banner": "Guest mode: some actions are limited, data is refreshed daily",
+      "unavailable": "Not available in guest mode",
+      "name": "Guest",
+      "mode": "Guest mode"
     }
   }
 }

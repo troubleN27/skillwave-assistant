@@ -5,6 +5,7 @@ import { LogoMark } from "@/components/brand/logo-mark";
 import { LanguageSwitch } from "@/components/admin/language-switch";
 import { LoginForm } from "@/components/admin/login-form";
 import { getAdminLang } from "@/lib/admin/page-lang";
+import { getGuestCredentials } from "@/lib/guest";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations({ locale: await getAdminLang(), namespace: "Admin.login" });
@@ -29,7 +30,8 @@ function LoginScreen() {
           </div>
           <LanguageSwitch tone="light" />
         </div>
-        <LoginForm />
+        {/* Only a flag reaches the browser; the guest password stays on the server. */}
+        <LoginForm guestEnabled={getGuestCredentials() !== null} />
       </div>
     </main>
   );

@@ -4,7 +4,7 @@ import { z } from "zod";
 import { db } from "@/db";
 import { failure, invalid, type ActionResult } from "@/lib/admin/action-result";
 import { updateLead } from "@/lib/admin/leads";
-import { requireAdmin } from "@/lib/session";
+import { requireSession } from "@/lib/session";
 
 export type { ActionResult };
 
@@ -20,7 +20,7 @@ const updateSchema = z.object({
 });
 
 export async function updateLeadAction(input: unknown): Promise<ActionResult> {
-  await requireAdmin();
+  await requireSession();
   const parsed = updateSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
   const { id, ...data } = parsed.data;

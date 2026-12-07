@@ -2,6 +2,7 @@ import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { FILE_CONTENT_TYPES, MAX_FILE_SIZE } from "@/lib/rag/file-types";
+import { isGuest } from "@/lib/session";
 
 const ALLOWED_CONTENT_TYPES = [...new Set(Object.values(FILE_CONTENT_TYPES).flat())];
 
@@ -20,6 +21,9 @@ export async function POST(request: Request) {
     const session = await auth.api.getSession({ headers: request.headers });
     if (!session) {
       return NextResponse.json({ error: "Требуется вход" }, { status: 401 });
+    }
+    if (isGuest(session)) {
+      return NextResponse.json({ error: "GUEST_FORBIDDEN" }, { status: 403 });
     }
   }
 

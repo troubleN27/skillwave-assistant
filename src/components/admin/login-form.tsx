@@ -4,20 +4,22 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2Icon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { signInAsGuestAction } from "@/app/admin/[lang]/login/actions";
 import { authClient } from "@/lib/auth-client";
 import { loginSchema, type LoginInput } from "@/lib/validations/auth";
 
-export function LoginForm() {
+export function LoginForm({ guestEnabled }: { guestEnabled: boolean }) {
   const t = useTranslations("Admin.login");
   const tv = useTranslations("Admin.validation");
   const router = useRouter();
   const [serverError, setServerError] = useState<string | null>(null);
+  const [guestPending, startGuest] = useTransition();
   const {
     register,
     handleSubmit,
@@ -43,6 +45,25 @@ export function LoginForm() {
       setServerError(t("offline"));
     }
   }
+
+  function signInAsGuest() {
+    setServerError(null);
+    startGuest(async () => {
+      try {
+        const result = await signInAsGuestAction();
+        if (!result.ok) {
+          setServerError(result.error);
+          return;
+        }
+        router.replace("/admin");
+        router.refresh();
+      } catch {
+        setServerError(t("offline"));
+      }
+    });
+  }
+
+  const busy = isSubmitting || guestPending;
 
   return (
     <Card>
@@ -89,10 +110,20 @@ export function LoginForm() {
               {serverError}
             </p>
           )}
-          <Button type="submit" size="lg" disabled={isSubmitting}>
+          <Button type="submit" size="lg" disabled={busy}>
             {isSubmitting && <Loader2Icon className="animate-spin" />}
             {t("submit")}
           </Button>
+          {guestEnabled && (
+            <>
+              <p className="text-center text-sm text-muted-foreground">{t("or")}</p>
+              <Button type="button" variant="outline" size="lg" disabled={busy} onClick={signInAsGuest}>
+                {guestPending && <Loader2Icon className="animate-spin" />}
+                {t("guestSubmit")}
+              </Button>
+              <p className="text-center text-xs text-muted-foreground">{t("guestHint")}</p>
+            </>
+          )}
         </form>
       </CardContent>
     </Card>

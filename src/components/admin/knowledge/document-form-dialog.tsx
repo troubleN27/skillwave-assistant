@@ -62,6 +62,7 @@ export function DocumentFormDialog({
   onSaved,
   submitFaq,
   dialogTitle,
+  readOnly = false,
 }: {
   mode: DocumentFormMode;
   onClose: () => void;
@@ -69,6 +70,8 @@ export function DocumentFormDialog({
   /** Overrides how a new FAQ is saved (e.g. answering unanswered questions). */
   submitFaq?: (payload: FaqPayload) => Promise<ActionResult>;
   dialogTitle?: string;
+  /** Guest mode: show the document without saving. */
+  readOnly?: boolean;
 }) {
   const t = useTranslations("Admin.knowledge.form");
   const [form, setForm] = useState(() => initialState(mode));
@@ -85,10 +88,13 @@ export function DocumentFormDialog({
       ? t("titleText")
       : mode.kind === "create-faq"
         ? t("titleFaq")
-        : t("titleEdit"));
+        : readOnly
+          ? t("titleView")
+          : t("titleEdit"));
 
   function submit(event: React.FormEvent) {
     event.preventDefault();
+    if (readOnly) return;
     setError(null);
     startTransition(async () => {
       let result: ActionResult;
@@ -131,7 +137,13 @@ export function DocumentFormDialog({
           <DialogHeader>
             <DialogTitle>{title}</DialogTitle>
             <DialogDescription>
-              {isFaq ? t("hintFaq") : isFile ? t("hintFile") : t("hintText")}
+              {readOnly
+                ? t("hintView")
+                : isFaq
+                  ? t("hintFaq")
+                  : isFile
+                    ? t("hintFile")
+                    : t("hintText")}
             </DialogDescription>
           </DialogHeader>
 
@@ -139,7 +151,7 @@ export function DocumentFormDialog({
             <>
               <div className="flex flex-col gap-2">
                 <Label htmlFor="faq-question">{t("question")}</Label>
-                <Input id="faq-question" value={form.question} onChange={set("question")} />
+                <Input id="faq-question" value={form.question} onChange={set("question")} readOnly={readOnly} />
               </div>
               <div className="flex flex-col gap-2">
                 <Label htmlFor="faq-answer">{t("answer")}</Label>
@@ -148,6 +160,7 @@ export function DocumentFormDialog({
                   rows={6}
                   value={form.answer}
                   onChange={set("answer")}
+                  readOnly={readOnly}
                 />
               </div>
             </>
@@ -155,7 +168,7 @@ export function DocumentFormDialog({
             <>
               <div className="flex flex-col gap-2">
                 <Label htmlFor="doc-title">{t("name")}</Label>
-                <Input id="doc-title" value={form.title} onChange={set("title")} />
+                <Input id="doc-title" value={form.title} onChange={set("title")} readOnly={readOnly} />
               </div>
               {!isFile && (
                 <div className="flex flex-col gap-2">
@@ -166,6 +179,7 @@ export function DocumentFormDialog({
                     className="max-h-[50svh] font-mono text-xs"
                     value={form.content}
                     onChange={set("content")}
+                    readOnly={readOnly}
                     placeholder={t("textPlaceholder")}
                   />
                 </div>
@@ -177,7 +191,7 @@ export function DocumentFormDialog({
             <Label>{t("language")}</Label>
             <LanguageToggle
               value={form.language}
-              disabled={pending}
+              disabled={pending || readOnly}
               onChange={(language) => setForm((prev) => ({ ...prev, language }))}
             />
           </div>
@@ -190,12 +204,14 @@ export function DocumentFormDialog({
 
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose} disabled={pending}>
-              {t("cancel")}
+              {readOnly ? t("close") : t("cancel")}
             </Button>
-            <Button type="submit" disabled={pending}>
-              {pending && <Loader2Icon className="animate-spin" />}
-              {t("save")}
-            </Button>
+            {!readOnly && (
+              <Button type="submit" disabled={pending}>
+                {pending && <Loader2Icon className="animate-spin" />}
+                {t("save")}
+              </Button>
+            )}
           </DialogFooter>
         </form>
       </DialogContent>

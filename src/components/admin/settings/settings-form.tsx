@@ -8,6 +8,7 @@ import { useState, type ReactNode } from "react";
 import { useFieldArray, useForm, Controller } from "react-hook-form";
 import { toast } from "sonner";
 import { saveSettingsAction } from "@/app/admin/[lang]/(panel)/settings/actions";
+import { GuestGate, useIsGuest } from "@/components/admin/guest-gate";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -58,6 +59,7 @@ function Field({
 export function SettingsForm({ initial }: { initial: SettingsFormValues }) {
   const t = useTranslations("Admin.settings");
   const tv = useTranslations("Admin.validation");
+  const isGuest = useIsGuest();
   const router = useRouter();
   const [serverError, setServerError] = useState<string | null>(null);
   const {
@@ -97,6 +99,8 @@ export function SettingsForm({ initial }: { initial: SettingsFormValues }) {
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-4 pb-20">
+      {/* Guests see the settings read-only: a disabled fieldset locks every control. */}
+      <fieldset disabled={isGuest} className="contents">
       <Section title={t("assistant.title")} description={t("assistant.description")}>
         <div className="grid gap-4 md:grid-cols-2">
           <Field id="assistantNameRu" label={t("assistant.nameRu")} error={err(errors.assistantNameRu?.message)}>
@@ -227,30 +231,36 @@ export function SettingsForm({ initial }: { initial: SettingsFormValues }) {
           name="telegramNotifications"
           render={({ field }) => (
             <label className="flex w-fit cursor-pointer items-center gap-3 text-sm">
-              <Switch checked={field.value} onCheckedChange={field.onChange} />
+              <Switch checked={field.value} onCheckedChange={field.onChange} disabled={isGuest} />
               {t("notifications.telegram")}
             </label>
           )}
         />
       </Section>
 
+      </fieldset>
+
       {/* Site-style buttons: black "Save" with a hard shadow once there is
           something to save; until then a calm outlined button that stays readable. */}
       <div className="flex flex-wrap items-center gap-4 pt-2">
-        <button
-          type="submit"
-          disabled={isSubmitting || !isDirty}
-          aria-busy={isSubmitting || undefined}
-          className={cn(
-            "inline-flex h-12 items-center gap-2 border-2 border-ink bg-ink px-7 text-base font-bold text-sun shadow-[4px_4px_0_rgba(18,17,16,0.35)] transition-[transform,box-shadow,background-color] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[6px_6px_0_rgba(18,17,16,0.35)] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-ink disabled:pointer-events-none",
-            // Calm outlined look only when there is nothing to save; while
-            // saving the button stays black with a spinner.
-            !isDirty && !isSubmitting && "bg-white text-ink/60 shadow-none",
+        <GuestGate>
+          {(locked) => (
+            <button
+              type="submit"
+              disabled={locked || isSubmitting || !isDirty}
+              aria-busy={isSubmitting || undefined}
+              className={cn(
+                "inline-flex h-12 items-center gap-2 border-2 border-ink bg-ink px-7 text-base font-bold text-sun shadow-[4px_4px_0_rgba(18,17,16,0.35)] transition-[transform,box-shadow,background-color] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[6px_6px_0_rgba(18,17,16,0.35)] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-ink disabled:pointer-events-none",
+                // Calm outlined look only when there is nothing to save; while
+                // saving the button stays black with a spinner.
+                !isDirty && !isSubmitting && "bg-white text-ink/60 shadow-none",
+              )}
+            >
+              {isSubmitting && <Loader2Icon className="size-4 animate-spin" aria-hidden />}
+              {t("save")}
+            </button>
           )}
-        >
-          {isSubmitting && <Loader2Icon className="size-4 animate-spin" aria-hidden />}
-          {t("save")}
-        </button>
+        </GuestGate>
         {isDirty && !isSubmitting && (
           <button
             type="button"

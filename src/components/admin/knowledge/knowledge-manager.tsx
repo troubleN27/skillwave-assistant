@@ -18,6 +18,7 @@ import {
 } from "@/app/admin/[lang]/(panel)/knowledge/actions";
 import { EmptyState } from "@/components/admin/empty-state";
 import { formatDateTime } from "@/components/admin/format";
+import { GuestGate, useIsGuest } from "@/components/admin/guest-gate";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -83,6 +84,8 @@ type Dialog =
 
 export function KnowledgeManager({ documents }: { documents: KnowledgeDocument[] }) {
   const t = useTranslations("Admin.knowledge");
+  const tGuest = useTranslations("Admin.guest");
+  const isGuest = useIsGuest();
   const lang = parseAdminLang(useLocale());
   const router = useRouter();
   const [dialog, setDialog] = useState<Dialog>(null);
@@ -124,21 +127,34 @@ export function KnowledgeManager({ documents }: { documents: KnowledgeDocument[]
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap gap-2">
-        <Button onClick={() => setDialog({ type: "upload" })}>
-          <FileUpIcon /> {t("uploadFile")}
-        </Button>
-        <Button
-          variant="outline"
-          onClick={() => setDialog({ type: "form", mode: { kind: "create-text" } })}
-        >
-          <FileTextIcon /> {t("addText")}
-        </Button>
-        <Button
-          variant="outline"
-          onClick={() => setDialog({ type: "form", mode: { kind: "create-faq" } })}
-        >
-          <MessageCircleQuestionIcon /> {t("addFaq")}
-        </Button>
+        {/* Uploads are hidden for guests: there is nothing to show without storage access. */}
+        {!isGuest && (
+          <Button onClick={() => setDialog({ type: "upload" })}>
+            <FileUpIcon /> {t("uploadFile")}
+          </Button>
+        )}
+        <GuestGate>
+          {(locked) => (
+            <Button
+              variant="outline"
+              disabled={locked}
+              onClick={() => setDialog({ type: "form", mode: { kind: "create-text" } })}
+            >
+              <FileTextIcon /> {t("addText")}
+            </Button>
+          )}
+        </GuestGate>
+        <GuestGate>
+          {(locked) => (
+            <Button
+              variant="outline"
+              disabled={locked}
+              onClick={() => setDialog({ type: "form", mode: { kind: "create-faq" } })}
+            >
+              <MessageCircleQuestionIcon /> {t("addFaq")}
+            </Button>
+          )}
+        </GuestGate>
       </div>
 
       {documents.length === 0 ? (
@@ -215,10 +231,10 @@ export function KnowledgeManager({ documents }: { documents: KnowledgeDocument[]
                             setDialog({ type: "form", mode: { kind: "edit", document: doc } })
                           }
                         >
-                          {t("menu.edit")}
+                          {isGuest ? t("menu.view") : t("menu.edit")}
                         </DropdownMenuItem>
                         <DropdownMenuItem
-                          disabled={doc.status === "processing"}
+                          disabled={isGuest || doc.status === "processing"}
                           onClick={() => reindex(doc)}
                         >
                           {t("menu.reindex")}
@@ -226,10 +242,16 @@ export function KnowledgeManager({ documents }: { documents: KnowledgeDocument[]
                         <DropdownMenuSeparator />
                         <DropdownMenuItem
                           variant="destructive"
+                          disabled={isGuest}
                           onClick={() => setDialog({ type: "delete", document: doc })}
                         >
                           {t("menu.delete")}
                         </DropdownMenuItem>
+                        {isGuest && (
+                          <p className="px-2 py-1.5 text-xs text-muted-foreground">
+                            {tGuest("unavailable")}
+                          </p>
+                        )}
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </TableCell>
@@ -241,7 +263,12 @@ export function KnowledgeManager({ documents }: { documents: KnowledgeDocument[]
       )}
 
       {dialog?.type === "form" && (
-        <DocumentFormDialog mode={dialog.mode} onClose={close} onSaved={saved} />
+        <DocumentFormDialog
+          mode={dialog.mode}
+          onClose={close}
+          onSaved={saved}
+          readOnly={isGuest}
+        />
       )}
       {dialog?.type === "upload" && <UploadDialog onClose={close} onSaved={saved} />}
       {dialog?.type === "chunks" && <ChunksSheet document={dialog.document} onClose={close} />}

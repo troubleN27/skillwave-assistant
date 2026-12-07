@@ -1,7 +1,8 @@
 import { useTranslations } from "next-intl";
 import { Suspense, type ReactNode } from "react";
+import { GuestModeProvider } from "@/components/admin/guest-gate";
 import { Skeleton } from "@/components/ui/skeleton";
-import { requireAdmin } from "@/lib/session";
+import { isGuest, requireSession } from "@/lib/session";
 
 export function SectionSkeleton() {
   const t = useTranslations("Admin.common");
@@ -14,14 +15,15 @@ export function SectionSkeleton() {
 }
 
 async function Gate({ children }: { children: ReactNode }) {
-  await requireAdmin();
-  return children;
+  const session = await requireSession();
+  return <GuestModeProvider isGuest={isGuest(session)}>{children}</GuestModeProvider>;
 }
 
 /**
  * Renders request-dependent admin content behind a Suspense boundary, so the
  * page header stays in the static shell and navigations between sections are
- * instant (Next.js Cache Components). The session is verified before children.
+ * instant (Next.js Cache Components). The session is verified before children,
+ * and client components below can ask `useIsGuest()` for guest mode.
  */
 export function AdminGate({
   children,

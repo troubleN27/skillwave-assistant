@@ -10,6 +10,7 @@ import {
   setUnansweredStatusAction,
 } from "@/app/admin/[lang]/(panel)/unanswered/actions";
 import { DocumentFormDialog } from "@/components/admin/knowledge/document-form-dialog";
+import { GuestGate } from "@/components/admin/guest-gate";
 import { Button } from "@/components/ui/button";
 
 export function UnansweredActions({
@@ -38,31 +39,43 @@ export function UnansweredActions({
   return (
     <div className="flex flex-wrap gap-2">
       {status !== "resolved" && (
-        <Button size="sm" onClick={() => setFormOpen(true)} disabled={pending}>
-          {t("actions.answer")}
-        </Button>
+        <GuestGate>
+          {(locked) => (
+            <Button size="sm" onClick={() => setFormOpen(true)} disabled={pending || locked}>
+              {t("actions.answer")}
+            </Button>
+          )}
+        </GuestGate>
       )}
       {status === "new" && (
-        <Button
-          size="sm"
-          variant="outline"
-          disabled={pending}
-          onClick={() => changeStatus("ignored", t("toast.ignored"))}
-        >
-          {pending && <Loader2Icon className="animate-spin" />}
-          {t("actions.ignore")}
-        </Button>
+        <GuestGate>
+          {(locked) => (
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={pending || locked}
+              onClick={() => changeStatus("ignored", t("toast.ignored"))}
+            >
+              {pending && <Loader2Icon className="animate-spin" />}
+              {t("actions.ignore")}
+            </Button>
+          )}
+        </GuestGate>
       )}
       {status !== "new" && (
-        <Button
-          size="sm"
-          variant="outline"
-          disabled={pending}
-          onClick={() => changeStatus("new", t("toast.restored"))}
-        >
-          {pending && <Loader2Icon className="animate-spin" />}
-          {t("actions.restore")}
-        </Button>
+        <GuestGate>
+          {(locked) => (
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={pending || locked}
+              onClick={() => changeStatus("new", t("toast.restored"))}
+            >
+              {pending && <Loader2Icon className="animate-spin" />}
+              {t("actions.restore")}
+            </Button>
+          )}
+        </GuestGate>
       )}
 
       {formOpen && (

@@ -15,7 +15,8 @@
     "db:studio": "drizzle-kit studio",
     "create-admin": "tsx scripts/create-admin.ts",
     "seed:knowledge": "tsx scripts/seed-knowledge.ts",
-    "eval": "tsx scripts/eval-retrieval.ts"
+    "eval": "tsx scripts/eval-retrieval.ts",
+    "guest:create": "tsx scripts/create-guest.ts"
   },
   "dependencies": {
     "@ai-sdk/google": "^4.0.125",

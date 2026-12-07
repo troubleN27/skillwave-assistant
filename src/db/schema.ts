@@ -260,15 +260,24 @@ export const rateLimits = pgTable(
 
 /* ---------- Better Auth ---------- */
 
-export const user = pgTable("user", {
-  id: text("id").primaryKey(),
-  name: text("name").notNull(),
-  email: text("email").notNull().unique(),
-  emailVerified: boolean("email_verified").default(false).notNull(),
-  image: text("image"),
-  createdAt: createdAt(),
-  updatedAt: updatedAt(),
-});
+export const USER_ROLES = ["admin", "guest"] as const;
+export type UserRole = (typeof USER_ROLES)[number];
+
+export const user = pgTable(
+  "user",
+  {
+    id: text("id").primaryKey(),
+    name: text("name").notNull(),
+    email: text("email").notNull().unique(),
+    emailVerified: boolean("email_verified").default(false).notNull(),
+    image: text("image"),
+    /** "guest" opens the panel read-only (docs/guest-access). */
+    role: text("role", { enum: USER_ROLES }).default("admin").notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [check("user_role_check", sql`${t.role} in ('admin','guest')`)],
+);
 
 export const session = pgTable(
   "session",
