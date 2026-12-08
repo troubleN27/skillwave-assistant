@@ -16,7 +16,9 @@
     "create-admin": "tsx scripts/create-admin.ts",
     "seed:knowledge": "tsx scripts/seed-knowledge.ts",
     "eval": "tsx scripts/eval-retrieval.ts",
-    "guest:create": "tsx scripts/create-guest.ts"
+    "guest:create": "tsx scripts/create-guest.ts",
+    "guest:prepare": "tsx scripts/guest-prepare.ts",
+    "guest:reset": "tsx scripts/guest-reset.ts"
   },
   "dependencies": {
     "@ai-sdk/google": "^4.0.125",

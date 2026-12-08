@@ -147,6 +147,8 @@ export const conversations = pgTable(
     hasNegativeFeedback: boolean("has_negative_feedback")
       .default(false)
       .notNull(),
+    /** Rows generated for guest mode (src/lib/guest/seed.ts). */
+    isGuestSeed: boolean("is_guest_seed").default(false).notNull(),
     createdAt: createdAt(),
     lastMessageAt: timestamp("last_message_at", { withTimezone: true })
       .defaultNow()
@@ -198,6 +200,7 @@ export const unansweredQuestions = pgTable(
       () => documents.id,
       { onDelete: "set null" },
     ),
+    isGuestSeed: boolean("is_guest_seed").default(false).notNull(),
     createdAt: createdAt(),
   },
   (t) => [
@@ -232,6 +235,7 @@ export const leads = pgTable(
       .default("new")
       .notNull(),
     managerNote: text("manager_note"),
+    isGuestSeed: boolean("is_guest_seed").default(false).notNull(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

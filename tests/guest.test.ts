@@ -53,8 +53,11 @@ vi.mock("@/lib/rag/documents", () => ({
   updateDocument: vi.fn(),
   listDocumentChunks: vi.fn(async () => []),
 }));
-const updateLead = vi.fn(async () => true);
-vi.mock("@/lib/admin/leads", () => ({ updateLead }));
+const updateLead = vi.fn<(...args: unknown[]) => Promise<boolean>>(async () => true);
+vi.mock("@/lib/admin/leads", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/admin/leads")>()),
+  updateLead,
+}));
 vi.mock("@/lib/admin/unanswered", () => ({ setUnansweredStatus: vi.fn() }));
 vi.mock("@/lib/chat/widget-config", () => ({ SETTINGS_CACHE_TAG: "settings" }));
 
@@ -65,7 +68,8 @@ const leads = await import("@/app/admin/[lang]/(panel)/leads/actions");
 const searchTest = await import("@/app/admin/[lang]/(panel)/search-test/actions");
 const login = await import("@/app/admin/[lang]/login/actions");
 const { guestSearchKey, GUEST_SEARCH_LIMIT, GUEST_LOGIN_LIMIT } = await import("@/lib/guest");
-const { GUEST_BLOCKED_PATHS } = await import("@/lib/auth-config");
+const { GUEST_ALLOWED_PATHS } = await import("@/lib/auth-config");
+const { maskContact, maskName, leadForViewer } = await import("@/lib/admin/leads");
 
 const DOC_ID = "6f1c2a3e-1b2c-4d5e-8f90-123456789abc";
 const sessionFor = (role: "admin" | "guest") => ({
@@ -107,17 +111,61 @@ describe("guest restrictions", () => {
     await expect(knowledge.deleteDocumentAction(DOC_ID)).rejects.toThrow("REDIRECT /admin/login");
   });
 
-  it("allows guests to read chunks and update leads", async () => {
+  it("allows guests to read chunks and update guest-mode leads only", async () => {
     getSession.mockResolvedValue(sessionFor("guest"));
     await expect(knowledge.getDocumentChunksAction(DOC_ID)).resolves.toEqual([]);
     await expect(leads.updateLeadAction({ id: DOC_ID, status: "closed" })).resolves.toEqual({ ok: true });
-    expect(updateLead).toHaveBeenCalledOnce();
+    expect(updateLead.mock.calls[0][3]).toEqual({ seedOnly: true });
   });
 
-  it("blocks account endpoints that would affect other guests", () => {
-    for (const path of ["/change-password", "/change-email", "/update-user", "/revoke-sessions"]) {
-      expect(GUEST_BLOCKED_PATHS.has(path)).toBe(true);
+  it("rejects a guest changing a real lead", async () => {
+    getSession.mockResolvedValue(sessionFor("guest"));
+    updateLead.mockResolvedValueOnce(false);
+    await expect(leads.updateLeadAction({ id: DOC_ID, status: "closed" })).rejects.toMatchObject({
+      code: "GUEST_FORBIDDEN",
+    });
+  });
+
+  it("lets an administrator change any lead", async () => {
+    getSession.mockResolvedValue(sessionFor("admin"));
+    await expect(leads.updateLeadAction({ id: DOC_ID, status: "closed" })).resolves.toEqual({ ok: true });
+    expect(updateLead.mock.calls[0][3]).toEqual({ seedOnly: false });
+  });
+
+  it("allows guests only the session endpoints of Better Auth", () => {
+    expect([...GUEST_ALLOWED_PATHS].sort()).toEqual(["/get-session", "/sign-in/email", "/sign-out"]);
+    for (const path of ["/change-password", "/list-sessions", "/list-accounts", "/revoke-sessions", "/update-user"]) {
+      expect(GUEST_ALLOWED_PATHS.has(path)).toBe(false);
     }
+  });
+});
+
+describe("real leads shown to a guest", () => {
+  const real = {
+    name: "Мария Иванова",
+    contact: "+7 912 345-67-34",
+    comment: "Позвоните вечером",
+    managerNote: "Перезвонить",
+    isGuestSeed: false,
+  };
+
+  it("masks names, phones and emails", () => {
+    expect(maskName("Мария Иванова")).toBe("М*** И***");
+    expect(maskContact("+7 912 345-67-34")).toBe("+7 9** ***-**-34");
+    expect(maskContact("anna@mail.ru")).toBe("a***@mail.ru");
+    expect(maskContact("@tg")).toBe("***");
+  });
+
+  it("hides personal data of real leads from guests only", () => {
+    expect(leadForViewer(real, true)).toMatchObject({
+      name: "М*** И***",
+      contact: "+7 9** ***-**-34",
+      comment: null,
+      managerNote: null,
+      masked: true,
+    });
+    expect(leadForViewer(real, false)).toMatchObject({ ...real, masked: false });
+    expect(leadForViewer({ ...real, isGuestSeed: true }, true)).toMatchObject({ name: real.name, masked: false });
   });
 });
 

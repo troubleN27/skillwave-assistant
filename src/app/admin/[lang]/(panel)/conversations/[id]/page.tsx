@@ -13,6 +13,8 @@ import { db } from "@/db";
 import { getConversationDetail } from "@/lib/admin/conversations";
 import type { AdminLang } from "@/lib/admin/locale";
 import { getAdminLang } from "@/lib/admin/page-lang";
+import { leadForViewer } from "@/lib/admin/leads";
+import { isGuest, requireSession } from "@/lib/session";
 import { getSettings } from "@/lib/settings";
 import { cn } from "@/lib/utils";
 
@@ -29,9 +31,14 @@ async function ConversationDetail({ lang, params }: { lang: AdminLang; params: P
   const tChannel = await getTranslations("Admin.channel");
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
-  const [detail, settings] = await Promise.all([getConversationDetail(db, id), getSettings(db)]);
+  const [session, detail, settings] = await Promise.all([
+    requireSession(),
+    getConversationDetail(db, id),
+    getSettings(db),
+  ]);
   if (!detail) notFound();
-  const { conversation, messages, leads } = detail;
+  const { conversation, messages } = detail;
+  const leads = detail.leads.map((lead) => leadForViewer(lead, isGuest(session)));
   const courseName = (courseId: string | null) => {
     const course = settings.courses?.find((c) => c.id === courseId);
     return (lang === "en" ? course?.name_en : course?.name_ru) ?? courseId ?? "—";

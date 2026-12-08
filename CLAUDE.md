@@ -22,12 +22,12 @@ Next.js 16 (App Router, `cacheComponents`, `src/proxy.ts` вместо middlewar
 
 ```
 docs/                 PRD и SPEC; docs/guest-access/ — PRD и SPEC гостевого доступа
-db/migrations/        SQL-миграции drizzle-kit (0000 — pgvector, 0002 — настройки по умолчанию, 0003/0004 — порог и контакты, 0005 — порог 0.68, 0006 — курс «Графический дизайнер» в форме заявки, 0007 — телефон без «бесплатно по России», 0008 — имя ассистента на русском и английском, 0009 — роль пользователя admin/guest)
+db/migrations/        SQL-миграции drizzle-kit (0000 — pgvector, 0002 — настройки по умолчанию, 0003/0004 — порог и контакты, 0005 — порог 0.68, 0006 — курс «Графический дизайнер» в форме заявки, 0007 — телефон без «бесплатно по России», 0008 — имя ассистента на русском и английском, 0009 — роль пользователя admin/guest, 0010 — флаг is_guest_seed)
 messages/             переводы сайта, виджета и админки (ru, en)
 knowledge/            база знаний (Markdown, 13 документов × RU/EN, 6 курсов; заголовок `#` = название, `-en.md` = английский)
 public/images/        портреты преподавателей (фон выровнен под #FFFF00), аэрозольная краска spray-edge.png / spray-splat.png (прозрачные PNG цвета #121110)
 evals/questions.json  тестовые вопросы: answerable (ожидаемые документы), noAnswer, offTopic
-scripts/              CLI: create-admin, create-guest, seed-knowledge, eval-retrieval
+scripts/              CLI: create-admin, create-guest, guest-prepare, guest-reset, seed-knowledge, eval-retrieval
 src/proxy.ts          локали next-intl; /admin: проверка cookie сессии и переписывание на /admin/{lang} по cookie admin_lang
 src/i18n/             routing, request config, navigation
 src/app/[locale]/     сайт школы
@@ -39,7 +39,7 @@ src/components/chat/  виджет: chat-widget (сайт), embedded-chat (ifram
 src/components/site/  разделы сайта, ink.tsx (InkSplat — клякса, InkEdge — край под шапкой / над подвалом), hero-receipt (чек), starts/starts-board (табло стартов), certificate, chat-replies, week-planner (учебная неделя), home-link, motion-root (GSAP), lead-dialog; данные курсов — src/lib/site/courses.ts (тесты сверяют сайт с knowledge/)
 src/components/brand/ логотип (LogoMark — знак на кляксе), печать (Stamp), splat-paths.ts (контуры клякс, сгенерированы один раз)
 src/db/               schema.ts, client.ts (createDb для скриптов), index.ts (db для приложения)
-src/lib/              auth*, session.ts (requireSession, requireAdmin, isGuest), guest.ts (лимиты и учётка гостя), settings.ts (настройки, isAllowedOrigin), rate-limit.ts, language.ts, validations/
+src/lib/              auth*, session.ts (requireSession, requireAdmin, isGuest), guest.ts (лимиты и учётка гостя), guest/ (seed.ts — генератор гостевых данных, reset.ts — сброс, data/ — подготовленные ответы и шаблоны), settings.ts (настройки, isAllowedOrigin), rate-limit.ts, language.ts, validations/
 src/lib/ai/           models.ts (модели из env), embeddings.ts, prompts.ts (системный промпт, заготовки), rewrite.ts
 src/lib/chat/         conversations.ts, feedback.ts, types.ts (ChatUIMessage и data-части потока)
 src/lib/admin/        period (7/30/90 дней, московское время), analytics, conversations, unanswered (группировка), leads; locale/page-lang/i18n/action-result — язык админки
@@ -61,13 +61,15 @@ tests/                Vitest
 | `npm run db:migrate` | применить миграции |
 | `npm run create-admin -- --email <email> --password <password> [--name "<имя>"]` | создать администратора |
 | `npm run guest:create` | создать гостя `guest@skillwave.local` (или сменить пароль); печатает `GUEST_EMAIL`/`GUEST_PASSWORD` для `.env.local` |
+| `npm run guest:prepare` | прогнать вопросы `src/lib/guest/data/questions.json` и evals через `/api/chat` запущенного dev-сервера → `conversations.json` (продолжает с места остановки) |
+| `npm run guest:reset` | пересобрать гостевые данные (то же, что Cron) |
 | `npm run seed:knowledge [-- --force]` | проиндексировать `knowledge/` (неизменённые документы пропускаются) |
 | `npm run eval [-- --threshold 0.xx]` | качество поиска: hit@5, отсечение порогом, рекомендуемый порог |
 
 ## Важные детали
 
 - Proxy проверяет только наличие cookie; сессию на сервере проверяют `requireSession()` (`src/lib/session.ts`, любая роль — страницы и действия, доступные гостю) и `requireAdmin()` (бросает `GuestForbiddenError` с кодом `GUEST_FORBIDDEN`) в каждом Server Action / Route Handler.
-- Гостевой режим (`user.role = 'guest'`, `docs/guest-access/`): вход кнопкой через `signInAsGuestAction` (пароль только в env, 30 входов/час на IP); гостю закрыты изменения базы знаний, вопросов без ответа и настроек, загрузка файлов и эндпоинты Better Auth из `GUEST_BLOCKED_PATHS` (смена пароля, сессий и т.п.); «Проверка поиска» — 20 в сутки на весь аккаунт (`guest-search:{дата}`). В интерфейсе `AdminGate` кладёт `isGuest` в `GuestModeProvider`, ограниченные кнопки — через `<GuestGate>{(locked) => …}</GuestGate>` (неактивны + тултип).
+- Гостевой режим (`user.role = 'guest'`, `docs/guest-access/`): вход кнопкой через `signInAsGuestAction` (пароль только в env, 30 входов/час на IP); гостю закрыты изменения базы знаний, вопросов без ответа и настроек, загрузка файлов и все эндпоинты Better Auth, кроме `GUEST_ALLOWED_PATHS` (get-session, sign-out, sign-in/email); реальные заявки (`is_guest_seed = false`) гость видит замаскированными (`leadForViewer`) и менять может только гостевые; «Проверка поиска» — 20 в сутки на весь аккаунт (`guest-search:{дата}`). В интерфейсе `AdminGate` кладёт `isGuest` в `GuestModeProvider`, ограниченные кнопки — через `<GuestGate>{(locked) => …}</GuestGate>` (неактивны + тултип).
 - С `cacheComponents` чтение сессии и данных — только внутри `<Suspense>`. На страницах админки заголовок статичный, а данные оборачиваются в `<AdminGate>` (`src/components/admin/admin-gate.tsx`) — иначе dev-проверка мгновенной навигации выдаёт «uncached data outside of Suspense». `requireAdmin` намеренно без React `cache()` (общий промис из макета ломает эту проверку).
 - Индексация из админки запускается через `after()` в Server Action; статус обновляется клиентским поллингом `router.refresh()`.
 - Файлы базы знаний грузятся из браузера прямо в Vercel Blob (private, `upload()` + `/api/admin/blob-upload`): лимит тела запроса Vercel 4.5 МБ, файлы до 10 МБ. Текст извлекается при первой индексации.
@@ -102,3 +104,4 @@ tests/                Vitest
 - Neon: проект `skillwave-assistant` (aws-eu-central-1), ветка `dev` для разработки.
 - Vercel: проект `skillwave-assistant` (https://skillwave-assistant.vercel.app), подключён к GitHub `troubleN27/skillwave-assistant` — пуш в `main` публикует сайт. Функции в `fra1` (`vercel.json`), рядом с Neon. Blob store `skillwave-knowledge` (private, fra1).
 - Neon: продакшен — ветка `main` (строка подключения локально в `.env.production.local`, не в git), разработка — ветка `dev`.
+- Гостевые данные: Cron `/api/cron/guest-reset` (`vercel.json`, 22:00 UTC, `Authorization: Bearer ${CRON_SECRET}`) удаляет все диалоги, сообщения, заявки и вопросы без ответа и вставляет данные `buildGuestData` (зерно — дата по Москве, без Gemini). Источники в подготовленных ответах сопоставляются с документами по названию.

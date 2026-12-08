@@ -9,9 +9,10 @@ import { LeadNoteButton, LeadStatusSelect } from "@/components/admin/leads/lead-
 import { PageHeader } from "@/components/admin/page-header";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { db } from "@/db";
-import { listLeads } from "@/lib/admin/leads";
+import { leadForViewer, listLeads } from "@/lib/admin/leads";
 import type { AdminLang } from "@/lib/admin/locale";
 import { getAdminLang } from "@/lib/admin/page-lang";
+import { isGuest, requireSession } from "@/lib/session";
 import { getSettings } from "@/lib/settings";
 import { cn } from "@/lib/utils";
 
@@ -28,7 +29,8 @@ async function LeadsTable({ lang, searchParams }: { lang: AdminLang; searchParam
   const tChannel = await getTranslations("Admin.channel");
   const raw = (await searchParams).status;
   const status = LEAD_STATUSES.find((s) => s === raw);
-  const [rows, settings] = await Promise.all([listLeads(db, status), getSettings(db)]);
+  const [session, leadRows, settings] = await Promise.all([requireSession(), listLeads(db, status), getSettings(db)]);
+  const rows = leadRows.map((lead) => leadForViewer(lead, isGuest(session)));
   const courseName = (id: string | null) => {
     const course = settings.courses?.find((c) => c.id === id);
     return (lang === "en" ? course?.name_en : course?.name_ru) ?? id ?? "—";
@@ -90,10 +92,10 @@ async function LeadsTable({ lang, searchParams }: { lang: AdminLang; searchParam
                   <TableCell>{courseName(lead.courseId)}</TableCell>
                   <TableCell>{lead.preferredChannel ? tChannel(lead.preferredChannel) : "—"}</TableCell>
                   <TableCell>
-                    <LeadStatusSelect id={lead.id} status={lead.status} name={lead.name} />
+                    {lead.masked ? tStatus(lead.status) : <LeadStatusSelect id={lead.id} status={lead.status} name={lead.name} />}
                   </TableCell>
                   <TableCell>
-                    <LeadNoteButton id={lead.id} note={lead.managerNote} name={lead.name} />
+                    {lead.masked ? "—" : <LeadNoteButton id={lead.id} note={lead.managerNote} name={lead.name} />}
                   </TableCell>
                   <TableCell>
                     {lead.conversationId ? (

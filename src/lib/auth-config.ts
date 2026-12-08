@@ -6,19 +6,11 @@ import type { Database } from "@/db/client";
 import * as schema from "@/db/schema";
 
 /**
- * Account endpoints the shared guest account must not reach: changing its
- * credentials or revoking sessions would lock out every other guest.
+ * The only Better Auth endpoints a guest session may call. Everything else
+ * (changing credentials, listing or revoking sessions, listing accounts)
+ * would expose or lock out the other guests sharing the account.
  */
-export const GUEST_BLOCKED_PATHS = new Set([
-  "/change-password",
-  "/change-email",
-  "/update-user",
-  "/delete-user",
-  "/set-password",
-  "/revoke-session",
-  "/revoke-sessions",
-  "/revoke-other-sessions",
-]);
+export const GUEST_ALLOWED_PATHS = new Set(["/get-session", "/sign-out", "/sign-in/email"]);
 
 /**
  * Better Auth configuration shared by the app (`@/lib/auth`) and CLI scripts.
@@ -51,7 +43,7 @@ export function createAuth(db: Database) {
     },
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
-        if (!GUEST_BLOCKED_PATHS.has(ctx.path)) return;
+        if (GUEST_ALLOWED_PATHS.has(ctx.path)) return;
         const current = await getSessionFromCtx(ctx);
         if (current?.user.role === "guest") {
           throw new APIError("FORBIDDEN", { message: "GUEST_FORBIDDEN" });

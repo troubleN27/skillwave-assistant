@@ -1,0 +1,22 @@
+{
+  "names": {
+    "ru": ["Анна", "Мария Соколова", "Дмитрий", "Екатерина", "Алексей Петров", "Ольга", "Иван", "Наталья Кузнецова", "Сергей", "Юлия", "Павел Морозов", "Ксения", "Артём", "Виктория", "Михаил", "Елена Волкова", "Никита", "Дарья", "Константин", "Светлана"],
+    "en": ["Emma", "James Carter", "Olivia", "Daniel", "Sophie Turner", "Lucas", "Mia", "Noah Bennett", "Ava", "Liam", "Grace Miller", "Ethan"]
+  },
+  "emailDomains": ["example.com", "example.org", "example.net"],
+  "comments": {
+    "ru": ["Удобно созвониться после 18:00", "Интересует рассрочка", "Хочу начать с ближайшего потока", "Работаю, смогу учиться по вечерам", "Подскажите, подойдёт ли курс без опыта", "Нужен счёт для компании", "Пишите в Telegram", "Хочу узнать про скидку на второй курс"],
+    "en": ["Please call after 6 pm", "Interested in installments", "I'd like to join the next group", "I work full-time, can study in the evenings", "Is the course fine with no experience?", "Please contact me by email"]
+  },
+  "notes": {
+    "in_progress": {
+      "ru": ["Позвонить в четверг после 18:00", "Отправил программу курса, ждём ответа", "Выбирает между Frontend и Python", "Ждёт одобрения рассрочки от банка", "Открыли пробные уроки на 7 дней", "Нужен счёт на юрлицо — запросил реквизиты"],
+      "en": ["Sent the course program, waiting for a reply", "Call back on Thursday", "Choosing between two courses", "Opened free trial lessons for 7 days"]
+    },
+    "closed": {
+      "ru": ["Оплатил полностью, добавлен в поток", "Оформил рассрочку на 12 месяцев", "Решил отложить обучение до весны", "Записан на ближайший поток", "Не дозвонились, письмо без ответа"],
+      "en": ["Paid in full, added to the group", "Signed up with a 12-month installment plan", "Decided to postpone until spring", "No answer to calls and email"]
+    }
+  },
+  "pages": ["", "#courses", "#payment", "#learning", "#teachers", "#contacts"]
+}
